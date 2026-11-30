@@ -1,0 +1,44 @@
+{
+  "title": "TikTok Viral Motion Studio Input",
+  "type": "object",
+  "schemaVersion": 1,
+  "properties": {
+    "topic": {
+      "title": "Video Topic or Hook",
+      "type": "string",
+      "description": "Enter any topic to automatically generate a 4-scene 9:16 viral motion video with TTS voiceover & procedural SFX.",
+      "editor": "textfield",
+      "prefill": "3 AI Automation Workflows That Save 20 Hours a Week"
+    },
+    "preset": {
+      "title": "Flagship Viral Preset",
+      "type": "string",
+      "description": "Choose one of the 8 high-retention viral motion templates.",
+      "enum": [
+        "saedit4_liquid_hybrid",
+        "samotion_orbit_amber",
+        "editorial_minimal_story",
+        "flash_sale_affiliate",
+        "history_parchment_sketch",
+        "dan_koe_minimal_draw",
+        "quiz_trivia_viral",
+        "bar_chart_race_rank"
+      ],
+      "default": "saedit4_liquid_hybrid"
+    },
+    "theme": {
+      "title": "Color Theme Palette",
+      "type": "string",
+      "description": "Visual theme for glass cards, kinetic typography, and glowing orbs.",
+      "enum": [
+        "saedit_liquid_cyan",
+        "samotion_warm_amber",
+        "editorial_cream_red",
+        "tiktok_commerce",
+        "cyber_neon",
+        "luxury_gold"
+      ],
+      "default": "saedit_liquid_cyan"
+    }
+  }
+}
