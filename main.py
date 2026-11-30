@@ -1,92 +1,79 @@
 """
-TikTok & Reels Viral Motion Studio — Official Apify Actor & MCP Server Entrypoint (v3.0)
+Apify Actor entrypoint: render a 9:16 motion-text video (MP4) from scenes.
+
+Input  : see .actor/input_schema.json
+Output : video.mp4 and preview.jpg in the default key-value store, plus one
+         dataset item with their URLs and the render details.
+Billing: one `video-rendered` event per successful video (pay-per-event).
 """
 from __future__ import annotations
+
 import asyncio
+import os
+import tempfile
+
 from apify import Actor
 
-FLAGSHIP_PRESETS = {
-    "saedit4_liquid_hybrid": {"title": "SAedit4 Pro — Talking-Head + Apple Liquid Glass Overlay", "theme": "saedit_liquid_cyan", "fps": 30, "resolution": "720x1280"},
-    "dan_koe_minimal_draw": {"title": "Dan Koe Style — Minimalist White-on-Black Vector Blueprint", "theme": "dan_koe_obsidian", "fps": 30, "resolution": "720x1280"},
-    "history_parchment_sketch": {"title": "Historical Map Battle & Stickman Ink-Pen Doodle Sketch", "theme": "history_parchment", "fps": 30, "resolution": "720x1280"},
-    "quiz_trivia_viral": {"title": "Interactive 5-Second Quiz Countdown with Ticking SFX", "theme": "quiz_neon_arcade", "fps": 30, "resolution": "720x1280"},
-    "bar_chart_race_rank": {"title": "Dynamic Bar Chart Race Animated Ranking Over Time", "theme": "cyber_neon", "fps": 30, "resolution": "720x1280"},
-    "samotion_orbit_amber": {"title": "SAmotion 3D Orbiting Ecosystem & Automated Workflow Showcase", "theme": "samotion_warm_amber", "fps": 30, "resolution": "720x1280"},
-    "editorial_minimal_story": {"title": "SAmotion4 High-Contrast Magazine Editorial Storytelling", "theme": "editorial_cream_red", "fps": 30, "resolution": "720x1280"},
-    "flash_sale_affiliate": {"title": "TikTok Shop E-Commerce Flash Sale Promo & CTA", "theme": "tiktok_commerce", "fps": 30, "resolution": "720x1280"},
-}
+from renderer import THEMES, render_video, scenes_from_topic, validate_scenes
 
-def generate_600_token_video_plan(topic: str, preset: str, theme: str) -> dict:
-    p_info = FLAGSHIP_PRESETS.get(preset, FLAGSHIP_PRESETS["saedit4_liquid_hybrid"])
-    return {
-        "engine_version": "3.0.0",
-        "preset": preset,
-        "preset_title": p_info["title"],
-        "theme": theme,
-        "fps": 30,
-        "width": 720,
-        "height": 1280,
-        "topic": topic,
-        "estimated_tokens": 580,
-        "scenes": [
-            {
-                "scene_index": 1,
-                "type": "hook_glass_card",
-                "badge": "90% OF CREATORS MISS THIS",
-                "headline": f"THE SECRET BEHIND *{topic.upper()[:28]}*",
-                "subtext": "Visual breakdown in 30 seconds",
-                "sfx": "impact_whoosh",
-                "voice_text": f"Here is the truth behind {topic} that ninety percent of people are still missing every single day."
-            },
-            {
-                "scene_index": 2,
-                "type": "workflow_architecture",
-                "badge": "SYSTEM BLUEPRINT",
-                "headline": f"How to Master *{topic[:24]}*",
-                "rows": [
-                    {"step": "01", "name": "Core Architecture Setup", "status": "Active"},
-                    {"step": "02", "name": "AI Native Automation Leverage", "status": "Running 24/7"},
-                    {"step": "03", "name": "Conversion & Retention Loop", "status": "+94% Growth"}
-                ],
-                "sfx": "mechanical_click",
-                "voice_text": f"To master {topic}, follow this three-step blueprint: core setup, AI automation leverage, and retention tracking."
-            },
-            {
-                "scene_index": 3,
-                "type": "stat_counter",
-                "badge": "VERIFIED BENCHMARK",
-                "headline": "Real-World *Efficiency*",
-                "stat_value": 98,
-                "stat_suffix": "%",
-                "stat_label": "Token cost reduction compared to React/Remotion video skills (~600 tokens vs 50,000 tokens)",
-                "sfx": "riser_ding",
-                "voice_text": "This low-token motion pipeline reduces LLM token usage by ninety-eight percent while rendering at thirty frames per second."
-            },
-            {
-                "scene_index": 4,
-                "type": "cta_outro",
-                "badge": "NEXT STEP",
-                "headline": "Save & *Follow for More*",
-                "button_text": "GET THE FULL WORKFLOW >>",
-                "sfx": "cash_register",
-                "voice_text": "Bookmark this video and follow the channel so you never miss the next AI automation blueprint!"
-            }
-        ]
-    }
+
+async def public_url(key: str) -> str | None:
+    try:
+        store = await Actor.open_key_value_store()
+        return await store.get_public_url(key)
+    except Exception:  # older SDKs / local runs
+        return None
+
 
 async def main() -> None:
     async with Actor:
-        actor_input = await Actor.get_input() or {}
-        topic = actor_input.get("topic") or "3 AI Automation Workflows That Save 20 Hours a Week"
-        preset = actor_input.get("preset") or "saedit4_liquid_hybrid"
-        theme = actor_input.get("theme") or "saedit_liquid_cyan"
+        inp = await Actor.get_input() or {}
+        theme = inp.get("theme") or "midnight_cyan"
+        if theme not in THEMES:
+            await Actor.fail(status_message=f"Unknown theme {theme!r}. Use one of: {', '.join(THEMES)}")
+            return
 
-        Actor.log.info(f"Generating 9:16 Viral Motion Plan for topic='{topic}' | preset='{preset}' | theme='{theme}'")
-        plan = generate_600_token_video_plan(topic, preset, theme)
+        scenes = inp.get("scenes")
+        if scenes:
+            try:
+                scenes = validate_scenes(scenes)
+            except ValueError as e:
+                await Actor.fail(status_message=f"Invalid scenes: {e}")
+                return
+        else:
+            topic = (inp.get("topic") or "").strip()
+            if not topic:
+                await Actor.fail(status_message="Provide either `scenes` or a `topic`.")
+                return
+            scenes = scenes_from_topic(topic, inp.get("ctaText") or "Follow for more")
 
-        await Actor.push_data(plan)
-        await Actor.set_value("OUTPUT", plan)
-        Actor.log.info("Successfully generated viral motion video plan and pushed to dataset!")
+        seconds = float(inp.get("secondsPerScene") or 3.0)
+        Actor.log.info(f"Rendering {len(scenes)} scene(s), theme={theme}, {seconds}s per scene")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            video_path = os.path.join(tmp, "video.mp4")
+            preview_path = os.path.join(tmp, "preview.jpg")
+            info = await asyncio.to_thread(render_video, scenes, theme, video_path, seconds, 30, preview_path)
+            with open(video_path, "rb") as f:
+                await Actor.set_value("video.mp4", f.read(), content_type="video/mp4")
+            with open(preview_path, "rb") as f:
+                await Actor.set_value("preview.jpg", f.read(), content_type="image/jpeg")
+
+        result = {
+            **info,
+            "videoUrl": await public_url("video.mp4"),
+            "previewUrl": await public_url("preview.jpg"),
+            "sceneList": scenes,
+        }
+        await Actor.push_data(result)
+
+        try:
+            await Actor.charge(event_name="video-rendered")
+        except Exception as e:  # pay-per-event not enabled, or an SDK without charge()
+            Actor.log.debug(f"charge skipped: {e}")
+
+        Actor.log.info(f"Done: {info['duration_seconds']}s video, {result['videoUrl'] or 'stored as video.mp4'}")
+
 
 if __name__ == "__main__":
     asyncio.run(main())

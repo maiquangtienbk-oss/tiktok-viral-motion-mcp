@@ -1,54 +1,89 @@
-# 🎬 TikTok & Reels Viral Motion Studio — Universal MCP Server & Apify Actor (v3.0)
+# Short Video Maker: Text-to-MP4 for TikTok, Reels & Shorts
 
-> **98% Lower Token Cost than React/Remotion Skills (~600 tokens per video vs. 50,000+ tokens)**
-> Generate 30fps `720x1280` (9:16) viral motion graphics `.mp4` videos with procedural sound effects (SFX), synchronized TTS voiceover, and contact sheet previews in seconds.
+Turn a few lines of text into a **ready-to-post 9:16 MP4** with animated text cards: a hook, a numbered list, a counting statistic and a call to action. No design tools, no API keys, no prompt engineering.
 
----
+![Sample output](https://raw.githubusercontent.com/maiquangtienbk-oss/tiktok-viral-motion-mcp/main/docs/sample.gif)
 
-## ✨ 8 Flagship Viral Formats Included
+## What you get
 
-1. **`saedit4_liquid_hybrid`** — Talking-Head + Apple-style Liquid Glass Cards & Kinetic Typography
-2. **`dan_koe_minimal_draw`** — Dan Koe Minimalist White-on-Black Vector Blueprint Drawing
-3. **`history_parchment_sketch`** — Historical Map Battle & Stickman Ink-Pen Doodle Sketch
-4. **`quiz_trivia_viral`** — Interactive 5-Second Quiz Countdown with Ticking SFX & Auto-Reveal
-5. **`bar_chart_race_rank`** — Dynamic Bar Chart Race Animated Ranking Over Time
-6. **`samotion_orbit_amber`** — 3D Orbiting App Ecosystem & Automated Workflow Showcase
-7. **`editorial_minimal_story`** — High-Contrast Vermilion & Cream Magazine Editorial Storytelling
-8. **`flash_sale_affiliate`** — High-Converting TikTok Shop / E-Commerce Flash Sale Promo
+- **MP4, 720×1280, 30 fps, H.264**: uploads straight to TikTok, Instagram Reels and YouTube Shorts
+- **4 scene types**: `hook`, `list`, `stat` (the number counts up), `cta` (pulsing button)
+- **5 colour themes**: midnight cyan, warm amber, editorial cream, commerce red, mono black
+- **Highlight words** by wrapping them in `*asterisks*`
+- **Vietnamese and other Latin-script languages** render correctly (Be Vietnam Pro font, all diacritics)
+- A **preview contact sheet** (JPG) of every scene, so you can check the video without downloading it
 
----
+![Scenes](https://raw.githubusercontent.com/maiquangtienbk-oss/tiktok-viral-motion-mcp/main/docs/preview.jpg)
 
-## 🔌 1. Use as an MCP Server (Claude Desktop / Cursor / Antigravity)
+![Vietnamese example](https://raw.githubusercontent.com/maiquangtienbk-oss/tiktok-viral-motion-mcp/main/docs/preview-vi.jpg)
 
-Add to your `claude_desktop_config.json` or `.cursor/mcp.json`:
+## Who it is for
+
+- Online sellers and affiliates who post product tips every day
+- Agencies producing many short text videos for clients
+- Automations (n8n, Make, Zapier, AI agents) that need to turn generated text into a video
+
+## Input
 
 ```json
 {
-  "mcpServers": {
-    "tiktok-viral-motion": {
-      "command": "python",
-      "args": ["marketplace_dist/mcp_viral_motion_server.py"]
-    }
-  }
+  "theme": "commerce_red",
+  "secondsPerScene": 3,
+  "scenes": [
+    { "type": "hook", "badge": "For online sellers", "headline": "Are you *losing money* on every order?", "subtext": "3 platform fees most sellers miss" },
+    { "type": "list", "headline": "Check these *today*", "items": ["Fixed and payment fees", "Voucher programs", "Returns after 7 days"] },
+    { "type": "stat", "headline": "Orders with a loss", "value": 37, "suffix": "%", "label": "in last month's export" },
+    { "type": "cta", "headline": "Get a *free audit*", "subtext": "Send your order export", "button": "Message us" }
+  ]
 }
 ```
 
-### Exposed MCP Tools:
-- `render_viral_tiktok_video`: Renders a complete 9:16 `.mp4` video from a `topic`, `preset`, or custom `video_plan.json`.
-- `list_flagship_video_presets`: Returns all 8 available viral formats and color themes.
+| Scene | Fields |
+|---|---|
+| `hook` | `headline` (required), `badge`, `subtext` |
+| `list` | `headline` (required), `items` (up to 5) |
+| `stat` | `headline` (required), `value` (number), `prefix`, `suffix`, `label` |
+| `cta` | `headline` (required), `subtext`, `button` |
 
----
+Up to 12 scenes per video, 2 to 10 seconds each.
 
-## 💰 2. How to Publish & Monetize (Owner Quick-Start)
+**No scenes?** Give a `topic` instead and the Actor builds a plain 3-scene outline (hook, 3 steps, call to action). It does not invent facts or numbers, so for real content write your own scenes, or let your AI assistant write them in the format above.
 
-### A. Publish to Apify Store (80% Revenue Share — Pay-Per-Event)
-1. Install Apify CLI: `npm install -g apify-cli`
-2. Log in to your Apify account: `apify login`
-3. Push Actor from workspace root:
-   ```bash
-   apify push
-   ```
-4. In Apify Console -> **Publication** -> Enable **Monetization (Pay Per Event)** and set **$0.20 per `video_rendered_mp4` event** (or **$19/month** rental).
+## Output
 
-### B. Sell as a Digital Download on Gumroad / Lemon Squeezy ($39 – $79)
-Zip the engine + `.agent/skills/tiktok-viral-motion` folder + the 8 sample preview `.mp4` files in `static/motion_exports/` and upload directly to Gumroad or Lemon Squeezy as **"Universal AI Short-Form Motion Video Engine for Claude Code, Cursor & n8n"**.
+The video and the preview are saved in the run's key-value store as `video.mp4` and `preview.jpg`. The dataset gets one item:
+
+```json
+{
+  "videoUrl": "https://api.apify.com/v2/key-value-stores/<id>/records/video.mp4",
+  "previewUrl": "https://api.apify.com/v2/key-value-stores/<id>/records/preview.jpg",
+  "duration_seconds": 12.0,
+  "width": 720, "height": 1280, "fps": 30,
+  "scenes": 4,
+  "theme": "commerce_red"
+}
+```
+
+## Use it from AI agents and automations
+
+- **Claude, Cursor and other MCP clients**: every Apify Actor is available as a tool through the [Apify MCP server](https://mcp.apify.com). Ask your assistant to write the scenes and call this Actor.
+- **n8n / Make / Zapier**: use the Apify integration, call the Actor with your scenes, then post `videoUrl` wherever you need it.
+- **API**: `POST https://api.apify.com/v2/acts/tienmq~tiktok-viral-motion-mcp/run-sync-get-dataset-items` with the input above.
+
+## Limits
+
+- Text and shapes only: no stock footage, voice-over or music. Add audio in your editor or in the TikTok app.
+- Latin-script languages only (English, Vietnamese, Spanish, Indonesian…). CJK, Thai and Arabic are not supported yet.
+
+## Pricing
+
+Pay per video: you are charged once for each video rendered successfully. A failed run (invalid input) is not charged.
+
+## Run it locally
+
+```bash
+pip install pillow numpy imageio-ffmpeg
+python -c "import renderer; renderer.render_video(renderer.scenes_from_topic('My topic'), 'midnight_cyan', 'out.mp4')"
+```
+
+Font: [Be Vietnam Pro](https://github.com/bettergui/BeVietnamPro), SIL Open Font License (see `fonts/OFL.txt`).

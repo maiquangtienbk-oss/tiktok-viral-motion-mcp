@@ -1,44 +1,45 @@
 {
-  "title": "TikTok Viral Motion Studio Input",
+  "title": "Short Video Maker input",
   "type": "object",
   "schemaVersion": 1,
   "properties": {
-    "topic": {
-      "title": "Video Topic or Hook",
-      "type": "string",
-      "description": "Enter any topic to automatically generate a 4-scene 9:16 viral motion video with TTS voiceover & procedural SFX.",
-      "editor": "textfield",
-      "prefill": "3 AI Automation Workflows That Save 20 Hours a Week"
+    "scenes": {
+      "title": "Scenes",
+      "type": "array",
+      "editor": "json",
+      "description": "The video, one object per scene (max 12). Types: `hook` {badge, headline, subtext}, `list` {headline, items[]}, `stat` {headline, value, prefix, suffix, label}, `cta` {headline, subtext, button}. Wrap words in *asterisks* to highlight them. Leave empty to build a simple outline from Topic.",
+      "prefill": [
+        {"type": "hook", "badge": "For online sellers", "headline": "Are you *losing money* on every order?", "subtext": "3 platform fees most sellers miss"},
+        {"type": "list", "headline": "Check these *today*", "items": ["Fixed and payment fees", "Voucher and free-shipping programs", "Returns after 7 days"]},
+        {"type": "cta", "headline": "Get a *free audit*", "subtext": "Send your order export, get a profit report", "button": "Message us"}
+      ]
     },
-    "preset": {
-      "title": "Flagship Viral Preset",
+    "topic": {
+      "title": "Topic (used only when Scenes is empty)",
       "type": "string",
-      "description": "Choose one of the 8 high-retention viral motion templates.",
-      "enum": [
-        "saedit4_liquid_hybrid",
-        "samotion_orbit_amber",
-        "editorial_minimal_story",
-        "flash_sale_affiliate",
-        "history_parchment_sketch",
-        "dan_koe_minimal_draw",
-        "quiz_trivia_viral",
-        "bar_chart_race_rank"
-      ],
-      "default": "saedit4_liquid_hybrid"
+      "editor": "textfield",
+      "description": "A one-line topic. The Actor builds a plain 3-scene outline (hook, 3 steps, call to action) around it. It invents no facts: write Scenes yourself for real content."
+    },
+    "ctaText": {
+      "title": "Closing line (Topic mode)",
+      "type": "string",
+      "editor": "textfield",
+      "default": "Follow for more"
     },
     "theme": {
-      "title": "Color Theme Palette",
+      "title": "Colour theme",
       "type": "string",
-      "description": "Visual theme for glass cards, kinetic typography, and glowing orbs.",
-      "enum": [
-        "saedit_liquid_cyan",
-        "samotion_warm_amber",
-        "editorial_cream_red",
-        "tiktok_commerce",
-        "cyber_neon",
-        "luxury_gold"
-      ],
-      "default": "saedit_liquid_cyan"
+      "editor": "select",
+      "enum": ["midnight_cyan", "warm_amber", "editorial_cream", "commerce_red", "mono_black"],
+      "enumTitles": ["Midnight cyan", "Warm amber", "Editorial cream", "Commerce red", "Mono black"],
+      "default": "midnight_cyan"
+    },
+    "secondsPerScene": {
+      "title": "Seconds per scene",
+      "type": "integer",
+      "minimum": 2,
+      "maximum": 10,
+      "default": 3
     }
   }
 }

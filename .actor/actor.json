@@ -1,9 +1,9 @@
 {
   "actorSpecification": 1,
   "name": "tiktok-viral-motion-mcp",
-  "title": "TikTok & Reels Viral Motion Video Engine (8 Formats + MCP Server)",
-  "description": "Low-token (~600 tokens) automated 9:16 30fps short-form video plan & motion engine. Supports SAedit4 Liquid Glass, Dan Koe Minimalist Vector, Historical Map Battle, Bar Chart Race, Quiz Countdown & TikTok Shop Flash Sale.",
-  "version": "3.0",
+  "title": "Short Video Maker: Text-to-MP4 for TikTok, Reels & Shorts",
+  "description": "Turn a few lines of text into a 9:16 animated MP4 (hook, list, counting stat, call to action). Full Vietnamese and English support, 5 colour themes, no API key needed.",
+  "version": "4.0",
   "buildTag": "latest",
   "input": "./input_schema.json",
   "dockerfile": "../Dockerfile"
