@@ -1,10 +1,10 @@
 {
   "actorSpecification": 1,
-  "name": "tiktok-viral-motion-studio-mcp",
+  "name": "tiktok-viral-motion-mcp",
   "title": "TikTok & Reels Viral Motion Video Engine (8 Formats + MCP Server)",
-  "description": "Low-token (~600 tokens) automated 9:16 30fps short-form video generator & MCP Server. Supports SAedit4 Liquid Glass, Dan Koe Minimalist Vector, Historical Map Battle, Bar Chart Race, Quiz Countdown & TikTok Shop Flash Sale.",
+  "description": "Low-token (~600 tokens) automated 9:16 30fps short-form video plan & motion engine. Supports SAedit4 Liquid Glass, Dan Koe Minimalist Vector, Historical Map Battle, Bar Chart Race, Quiz Countdown & TikTok Shop Flash Sale.",
   "version": "3.0",
   "buildTag": "latest",
   "input": "./input_schema.json",
-  "dockerfile": "./Dockerfile"
+  "dockerfile": "../Dockerfile"
 }
