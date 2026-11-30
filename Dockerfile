@@ -1,19 +1,10 @@
-FROM python:3.12-slim
+FROM apify/actor-python:3.12
 
-# Install system dependencies for FFmpeg and fonts
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    ffmpeg \
-    fonts-dejavu-core \
-    && rm -rf /var/lib/apt/lists/*
-
-WORKDIR /app
+WORKDIR /usr/src/app
 
 COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY core ./core
-COPY marketplace_dist ./marketplace_dist
+COPY . ./
 
-ENV PYTHONUNBUFFERED=1
-
-CMD ["python", "marketplace_dist/mcp_viral_motion_server.py", "--test-tools"]
+CMD ["python3", "main.py"]
