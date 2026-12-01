@@ -9,9 +9,27 @@
       "editor": "json",
       "description": "The video, one object per scene (max 12). Types: `hook` {badge, headline, subtext}, `list` {headline, items[]}, `stat` {headline, value, prefix, suffix, label}, `cta` {headline, subtext, button}. Wrap words in *asterisks* to highlight them. Leave empty to build a simple outline from Topic.",
       "prefill": [
-        {"type": "hook", "badge": "For online sellers", "headline": "Are you *losing money* on every order?", "subtext": "3 platform fees most sellers miss"},
-        {"type": "list", "headline": "Check these *today*", "items": ["Fixed and payment fees", "Voucher and free-shipping programs", "Returns after 7 days"]},
-        {"type": "cta", "headline": "Get a *free audit*", "subtext": "Send your order export, get a profit report", "button": "Message us"}
+        {
+          "type": "hook",
+          "badge": "For online sellers",
+          "headline": "Are you *losing money* on every order?",
+          "subtext": "3 platform fees most sellers miss"
+        },
+        {
+          "type": "list",
+          "headline": "Check these *today*",
+          "items": [
+            "Fixed and payment fees",
+            "Voucher and free-shipping programs",
+            "Returns after 7 days"
+          ]
+        },
+        {
+          "type": "cta",
+          "headline": "Get a *free audit*",
+          "subtext": "Send your order export, get a profit report",
+          "button": "Message us"
+        }
       ]
     },
     "topic": {
@@ -24,22 +42,38 @@
       "title": "Closing line (Topic mode)",
       "type": "string",
       "editor": "textfield",
-      "default": "Follow for more"
+      "default": "Follow for more",
+      "description": "Text of the last scene's button when the video is built from Topic. Ignored when Scenes are given."
     },
     "theme": {
       "title": "Colour theme",
       "type": "string",
       "editor": "select",
-      "enum": ["midnight_cyan", "warm_amber", "editorial_cream", "commerce_red", "mono_black"],
-      "enumTitles": ["Midnight cyan", "Warm amber", "Editorial cream", "Commerce red", "Mono black"],
-      "default": "midnight_cyan"
+      "enum": [
+        "midnight_cyan",
+        "warm_amber",
+        "editorial_cream",
+        "commerce_red",
+        "mono_black"
+      ],
+      "enumTitles": [
+        "Midnight cyan",
+        "Warm amber",
+        "Editorial cream",
+        "Commerce red",
+        "Mono black"
+      ],
+      "default": "midnight_cyan",
+      "description": "Background, text and accent colours used for every scene."
     },
     "secondsPerScene": {
       "title": "Seconds per scene",
       "type": "integer",
       "minimum": 2,
       "maximum": 10,
-      "default": 3
+      "default": 3,
+      "description": "How long each scene stays on screen. The video length is scenes × seconds.",
+      "editor": "number"
     }
   }
 }
