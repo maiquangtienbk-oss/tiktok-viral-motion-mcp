@@ -77,26 +77,50 @@ def font(path: str, size: int) -> ImageFont.FreeTypeFont:
     return _font_cache[key]
 
 
-def parse_emphasis(text: str) -> list[tuple[str, bool]]:
-    """'Save *20 hours* a week' -> [('Save', F), ('20', T), ('hours', T), ('a', F), ('week', F)]"""
-    words: list[tuple[str, bool]] = []
-    for i, part in enumerate(re.split(r"\*", text)):
-        for w in part.split():
-            words.append((w, i % 2 == 1))
+# A word is a list of runs: [(text, emphasised)], so "*da*?" stays one word
+# with the "?" attached instead of being pushed one space to the right.
+Word = list[tuple[str, bool]]
+
+
+def parse_emphasis(text: str) -> list[Word]:
+    """'Save *20 hours*!' -> [[('Save', F)], [('20', T)], [('hours', T), ('!', F)]]"""
+    words: list[Word] = []
+    cur: Word = []
+    buf, emph = "", False
+    for ch in text:
+        if ch == "*" or ch.isspace():
+            if buf:
+                cur.append((buf, emph))
+                buf = ""
+            if ch == "*":
+                emph = not emph
+            elif cur:
+                words.append(cur)
+                cur = []
+        else:
+            buf += ch
+    if buf:
+        cur.append((buf, emph))
+    if cur:
+        words.append(cur)
     return words
 
 
-def wrap_words(words: list[tuple[str, bool]], f: ImageFont.FreeTypeFont, max_w: int) -> list[list[tuple[str, bool]]]:
-    lines: list[list[tuple[str, bool]]] = [[]]
+def word_length(word: Word, f: ImageFont.FreeTypeFont) -> float:
+    return sum(f.getlength(t) for t, _ in word)
+
+
+def wrap_words(words: list[Word], f: ImageFont.FreeTypeFont, max_w: int) -> list[list[Word]]:
+    lines: list[list[Word]] = [[]]
     space = f.getlength(" ")
     width = 0.0
-    for w, emph in words:
-        ww = f.getlength(w)
+    for w in words:
+        ww = word_length(w, f)
         if lines[-1] and width + space + ww > max_w:
             lines.append([])
             width = 0.0
         width += (space if lines[-1] else 0) + ww
-        lines[-1].append((w, emph))
+        lines[-1].append(w)
     return [ln for ln in lines if ln]
 
 
@@ -114,7 +138,7 @@ def fit_headline(text: str, max_w: int, max_lines: int, start: int, minimum: int
 
 
 def wrap_plain(text: str, f: ImageFont.FreeTypeFont, max_w: int) -> list[str]:
-    return [" ".join(w for w, _ in ln) for ln in wrap_words([(w, False) for w in text.split()], f, max_w)]
+    return [" ".join(w[0][0] for w in ln) for ln in wrap_words([[(w, False)] for w in text.split()], f, max_w)]
 
 
 # --------------------------------------------------------------------------- #
@@ -137,11 +161,13 @@ class Canvas:
         lh = int(f.size * line_gap)
         space = f.getlength(" ")
         for ln in lines:
-            total = sum(f.getlength(w) for w, _ in ln) + space * (len(ln) - 1)
+            total = sum(word_length(w, f) for w in ln) + space * (len(ln) - 1)
             x = (W - total) / 2
-            for w, emph in ln:
-                self.text((x, y), w, f, theme.accent if emph else theme.text, alpha)
-                x += f.getlength(w) + space
+            for w in ln:
+                for t, emph in w:
+                    self.text((x, y), t, f, theme.accent if emph else theme.text, alpha)
+                    x += f.getlength(t)
+                x += space
             y += lh
         return y
 
@@ -276,6 +302,37 @@ PAINTERS = {"hook": paint_hook, "list": paint_list, "stat": paint_stat, "cta": p
 # --------------------------------------------------------------------------- #
 # Public API
 # --------------------------------------------------------------------------- #
+# Symbols people type often that Be Vietnam Pro has no glyph for.
+GLYPH_SUBSTITUTES = {"→": "»", "➜": "»", "➔": "»", "⇒": "»", "⟶": "»", "←": "«",
+                     "✓": "•", "✔": "•", "★": "•", "☆": "•", "♥": "•", "❤": "•"}
+_glyph_ok: dict[str, bool] = {}
+
+
+def has_glyph(ch: str) -> bool:
+    if ch not in _glyph_ok:
+        _glyph_ok[ch] = ch.isspace() or font(FONT_BOLD, 40).getmask(ch).getbbox() is not None
+    return _glyph_ok[ch]
+
+
+def clean_text(text: str) -> str:
+    """Swap unsupported symbols for close equivalents and drop the rest (emoji, CJK...)."""
+    out = []
+    for ch in text:
+        if has_glyph(ch):
+            out.append(ch)
+        elif ch in GLYPH_SUBSTITUTES:
+            out.append(GLYPH_SUBSTITUTES[ch])
+    return re.sub(r"[ \t]{2,}", " ", "".join(out))
+
+
+def _clean(value: Any) -> Any:
+    if isinstance(value, str):
+        return clean_text(value)
+    if isinstance(value, list):
+        return [_clean(v) for v in value]
+    return value
+
+
 def validate_scenes(scenes: Any) -> list[dict]:
     if not isinstance(scenes, list) or not scenes:
         raise ValueError("`scenes` must be a non-empty list")
@@ -290,6 +347,9 @@ def validate_scenes(scenes: Any) -> list[dict]:
             raise ValueError(f"scene {i + 1}: unknown type {kind!r} (use one of {sorted(PAINTERS)})")
         if not s.get("headline"):
             raise ValueError(f"scene {i + 1}: `headline` is required")
+        s = {k: (_clean(v) if k != "type" else v) for k, v in s.items()}
+        if not str(s.get("headline", "")).strip():
+            raise ValueError(f"scene {i + 1}: `headline` has no printable characters")
         out.append({**s, "type": kind})
     return out
 
